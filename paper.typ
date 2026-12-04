@@ -27,25 +27,45 @@
 
 // ---------- helpers ------------------------------------------------------
 #let body-style(body) = text(style: "italic", body)
-#show figure.where(kind: "proposition"): it => block(above: 1.1em, below: 1.1em, width: 100%)[
-  #set align(left)
-  *Proposition #it.counter.display(it.numbering).* #body-style(it.body)
-]
-#show figure.where(kind: "remark"): it => block(above: 1.1em, below: 1.1em, width: 100%)[
-  #set align(left)
-  *Remark #it.counter.display(it.numbering).* #it.body
-]
-#show figure.where(kind: "example"): it => block(above: 1.1em, below: 1.1em, width: 100%)[
-  #set align(left)
-  *Example #it.counter.display(it.numbering).* #it.body
-]
+// One rule for the theorem-like kinds. In HTML (website) they become
+// <div class="thm KIND">, styled by the site's typst-html CSS.
+#let thm-show(name, italic) = it => context {
+  if target() == "html" {
+    html.elem("div", attrs: (class: "thm " + lower(name)))[*#name #it.counter.display(it.numbering).* #it.body]
+  } else {
+    block(above: 1.1em, below: 1.1em, width: 100%)[
+      #set align(left)
+      *#name #it.counter.display(it.numbering).* #if italic { body-style(it.body) } else { it.body }
+    ]
+  }
+}
+#show figure.where(kind: "proposition"): thm-show("Proposition", true)
+#show figure.where(kind: "remark"): thm-show("Remark", false)
+#show figure.where(kind: "example"): thm-show("Example", false)
 #let proposition(body) = figure(body, kind: "proposition", supplement: [Proposition], numbering: "1", outlined: false)
 #let remark(body) = figure(body, kind: "remark", supplement: [Remark], numbering: "1", outlined: false)
 #let example(body) = figure(body, kind: "example", supplement: [Example], numbering: "1", outlined: false)
-#let proof(body) = block(above: 0.8em, below: 1.1em, width: 100%)[
-  #set math.equation(numbering: none)
-  _Proof._ #body #h(1fr) $square$
-]
+#let proof(body) = context {
+  set math.equation(numbering: none)
+  if target() == "html" {
+    html.elem("div", attrs: (class: "proof"))[_Proof._ #body #html.elem("span", attrs: (class: "qed"))[□]]
+  } else {
+    block(above: 0.8em, below: 1.1em, width: 100%)[_Proof._ #body #h(1fr) $square$]
+  }
+}
+
+// ---------- HTML export (website) ----------------------------------------
+// Only active when target() == "html"; the PDF is unaffected.
+#show math.equation.where(block: true): it => context {
+  if target() == "html" and it.numbering != none {
+    html.elem("div", attrs: (class: "equation"), {
+      it
+      html.elem("span", attrs: (class: "eq-number"), counter(math.equation).display(it.numbering))
+    })
+  } else { it }
+}
+// Drawn layout (the strip diagrams) has no HTML equivalent: embed it as SVG.
+#let web-frame(body) = context if target() == "html" { html.frame(body) } else { body }
 
 // strip diagram: markers A (blue) and B (orange) on a strip of length 2
 #let strip(a, b) = {
@@ -65,25 +85,32 @@
 }
 
 // ---------- title and abstract ------------------------------------------------
-#align(center)[
-  #text(size: 17pt, weight: "bold")[Prime values of a strip-folding recursion]
-  #v(0.5em)
-  #v(1.1em)
-  #text(size: 12pt)[Vishal P] \
-  #v(0.2em)
-  #text(size: 10pt)[#link("mailto:313vishalp@gmail.com")[`313vishalp@gmail.com`]]
+// In HTML the page title and author come from the website page.
+#let abstract = [
+  *Abstract.* A strip of length two is folded repeatedly, the part up to a marker $A$ by a factor $q$ and the part between $A$ and a second marker $B$ by a factor $p$. After $n$ folds the position of $B$ is $V(n) slash (p q)^n$, where $V(n) = 2 q^n + (q^n - p^n) slash (q - p)$; for $(p,q) = (2,3)$ this is $3^(n+1) - 2^n$, and $V(n)$ is prime for many $n$. We show that the construction iterates the affine map $x |-> (q x + 1) slash p$, which for $(p,q) = (2,3)$ is the Collatz map without its parity condition, and extend it to $m$ markers; in a numerical scan the heuristic prime yield decreases as $m$ grows. We determine when a single prime divides every $V(n)$ and give a family of pairs $(p,q)$ for which two primes cover all $n$. A Bateman--Horn-type heuristic for the frequency of prime values is checked against the OEIS data for $(2,3)$ up to $n = 2 dot 10^5$ and against $94$ further pairs, and we discuss two of its limitations: correlations between the local factors, and algebraic factorisations. Finally, a Fermat-type congruence explains the dense strips in scatter plots of $V(n)$ modulo $n$ and yields infinitely many pseudoprimes for every pair $(p,q)$.
+
+  #v(0.3em)
+  _Mathematics Subject Classification (2020):_ 11A41, 11B37, 11Y11.
 ]
 
-#v(0.8em)
-#align(center)[
-  #block(width: 90%)[
-    #set text(size: 10pt)
-    #set par(justify: true)
-    #align(left)[
-      *Abstract.* A strip of length two is folded repeatedly, the part up to a marker $A$ by a factor $q$ and the part between $A$ and a second marker $B$ by a factor $p$. After $n$ folds the position of $B$ is $V(n) slash (p q)^n$, where $V(n) = 2 q^n + (q^n - p^n) slash (q - p)$; for $(p,q) = (2,3)$ this is $3^(n+1) - 2^n$, and $V(n)$ is prime for many $n$. We show that the construction iterates the affine map $x |-> (q x + 1) slash p$, which for $(p,q) = (2,3)$ is the Collatz map without its parity condition, and extend it to $m$ markers; in a numerical scan the heuristic prime yield decreases as $m$ grows. We determine when a single prime divides every $V(n)$ and give a family of pairs $(p,q)$ for which two primes cover all $n$. A Bateman--Horn-type heuristic for the frequency of prime values is checked against the OEIS data for $(2,3)$ up to $n = 2 dot 10^5$ and against $94$ further pairs, and we discuss two of its limitations: correlations between the local factors, and algebraic factorisations. Finally, a Fermat-type congruence explains the dense strips in scatter plots of $V(n)$ modulo $n$ and yields infinitely many pseudoprimes for every pair $(p,q)$.
+#context if target() == "html" {
+  html.elem("div", attrs: (class: "abstract"), abstract)
+} else [
+  #align(center)[
+    #text(size: 17pt, weight: "bold")[Prime values of a strip-folding recursion]
+    #v(0.5em)
+    #v(1.1em)
+    #text(size: 12pt)[Vishal P] \
+    #v(0.2em)
+    #text(size: 10pt)[#link("mailto:313vishalp@gmail.com")[`313vishalp@gmail.com`]]
+  ]
 
-      #v(0.3em)
-      _Mathematics Subject Classification (2020):_ 11A41, 11B37, 11Y11.
+  #v(0.8em)
+  #align(center)[
+    #block(width: 90%)[
+      #set text(size: 10pt)
+      #set par(justify: true)
+      #align(left, abstract)
     ]
   ]
 ]
@@ -112,12 +139,12 @@ $ B = (A + 2)/2 = (1/3 + 2)/2 = 7/6. $
 Repeating the process, $A$ moves to $1 slash 9$ and $B$ to $(1 slash 9 + 7 slash 6) slash 2 = 23 slash 36$; then to $1 slash 27$ and $73 slash 216$; and so on (@fig-strips and @tab-folds).
 
 #figure(
-  grid(
+  web-frame(grid(
     columns: (2.6cm, auto), row-gutter: 0.2cm, align: (left + horizon, left),
     text(size: 9pt)[start], strip(1, 2),
     text(size: 9pt)[after 1 fold], strip(1/3, 7/6),
     text(size: 9pt)[after 2 folds], strip(1/9, 23/36),
-  ),
+  )),
   caption: [The markers $A$ and $B$ on the strip of length $2$ at the start and after one and two folds, with folding factors $3$ (origin to $A$) and $2$ ($A$ to $B$).],
 ) <fig-strips>
 

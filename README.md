@@ -17,6 +17,7 @@ The paper studies when V(n) is prime.
 | `miller_cache.json` | Miller's test results for the prime values with n <= 2115 |
 | `results.json`, `survey1000.json`, `strips.json`, `covers.json`, `mstudy2.json` | Cached outputs of the script |
 | `figs/` | Figures used in the paper |
+| `index.qmd` | Page for the personal website (this repo is a submodule there) |
 | `submission_metadata.txt` | Title, abstract and classification for submission |
 
 ## Reproducing
@@ -39,3 +40,10 @@ python3 vishal_prime.py miller --workers 11  # Section 3.1: Miller's test (GRH) 
 ```sh
 typst compile paper.typ
 ```
+
+## Web version
+
+This repository is the submodule `papers/prime-values` of the author's website.
+`index.qmd` calls the site's `typst-html` Quarto shortcode, which compiles
+`paper.typ` with Typst's HTML export and links the committed `paper.pdf`.
+Rules guarded by `target() == "html"` in `paper.typ` only affect the web page.

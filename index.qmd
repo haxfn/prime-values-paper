@@ -1,0 +1,14 @@
+---
+title: "Prime values of a strip-folding recursion"
+author: "Vishal P"
+date: 2026-12-04
+description: "Folding a strip gives the numbers 3^(n+1) − 2^n and their relatives: when are they prime, and how often?"
+---
+
+<!--
+  Page for the personal site, where this repository is the submodule
+  papers/prime-values. The site's typst-html shortcode renders the page from
+  paper.typ; paper.pdf is the committed PDF build of the same file.
+-->
+
+{{< typst-html paper.typ pdf=paper.pdf >}}
