@@ -1,7 +1,7 @@
 Submission metadata (draft)
 ===========================
 Title:      Prime values of a strip-folding recursion
-Author:     Vishal Paudel
+Author:     Vishal P (313vishalp@gmail.com)
 Subject:    number theory (MSC 2020: 11A41; 11B37; 11Y11); arXiv primary math.NT if posted there
 Comments:   15 pages, 4 figures, 6 tables. Code and data: https://github.com/haxfn/prime-values-paper
 Source:     paper.typ (Typst) + refs.bib. arXiv does not accept Typst source: submit the compiled PDF

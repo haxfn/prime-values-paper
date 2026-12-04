@@ -4,7 +4,7 @@
 //  vishal_prime.py (see Section 5).
 // =====================================================================
 
-#set document(title: "Prime values of a strip-folding recursion", author: "Vishal Paudel")
+#set document(title: "Prime values of a strip-folding recursion", author: "Vishal P")
 #set page(paper: "a4", margin: (x: 2.6cm, y: 2.6cm), numbering: "1")
 #set text(font: "New Computer Modern", size: 11pt, lang: "en")
 #set par(justify: true, leading: 0.62em, spacing: 0.95em)
@@ -69,7 +69,9 @@
   #text(size: 17pt, weight: "bold")[Prime values of a strip-folding recursion]
   #v(0.5em)
   #v(1.1em)
-  #text(size: 12pt)[Vishal Paudel]
+  #text(size: 12pt)[Vishal P] \
+  #v(0.2em)
+  #text(size: 10pt)[#link("mailto:313vishalp@gmail.com")[`313vishalp@gmail.com`]]
 ]
 
 #v(0.8em)

@@ -1,6 +1,6 @@
 # Prime values of a strip-folding recursion
 
-Paper and code by Vishal Paudel.
+Paper and code by Vishal P (313vishalp@gmail.com).
 
 Folding a strip of length 2 repeatedly gives positions V(n)/(pq)^n with
 V(n) = 2q^n + (q^n - p^n)/(q - p). For (p, q) = (2, 3) this is 3^(n+1) - 2^n.
