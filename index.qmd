@@ -2,7 +2,7 @@
 title: "Prime values of a strip-folding recursion"
 author: "Vishal P"
 date: 2026-12-04
-description: "Folding a strip gives the numbers 3^(n+1) − 2^n and their relatives: when are they prime, and how often?"
+description: "Folding a strip gives the numbers 3ⁿ⁺¹ − 2ⁿ and their relatives: when are they prime, and how often?"
 ---
 
 <!--
