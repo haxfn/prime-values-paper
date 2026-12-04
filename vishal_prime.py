@@ -9,10 +9,10 @@ Closed form:  V(n) = 2 q^n + (q^n - p^n)/(q - p),   V(n) = q V(n-1) + p^(n-1).
 Usage:
     python3 vishal_prime.py figures [--N 3000]   # counts for (2,3), (2,5), (5,2), (3,2) + figures
     python3 vishal_prime.py survey [--N 1000 --max 16]  # all unobstructed coprime pairs 2 <= p,q <= max (resumable)
-    python3 vishal_prime.py remainders           # p_n mod n and 2p_{n-1} mod p_n (Section 4)
     python3 vishal_prime.py strips               # V(n) mod n, V(n) mod p_n, pseudoprimes (Section 4)
-    python3 vishal_prime.py covers               # finite covering sets for low-yield pairs (Section 3)
-    python3 vishal_prime.py mplace               # m = 2 versus m = 3 place-holders (Section 2)
+    python3 vishal_prime.py covers               # finite covering sets for low-yield pairs (Section 3.2)
+    python3 vishal_prime.py heuristic            # joint sieve vs product constant, algebraic factorisations (Section 3.3)
+    python3 vishal_prime.py mplace               # m = 2, 3, 4 place-holders (Section 2.3)
 """
 import json, math
 from fractions import Fraction
@@ -89,6 +89,31 @@ def expected_count(p, q, N, C):
     """Heuristic E[#{0<=n<=N : V(n) prime}] = [V(0)=2 prime] + sum C/ln V(n)."""
     return 1 + sum(C / math.log(V(n, p, q)) for n in range(1, N + 1))
 
+def _is_kth_power(x, k):
+    """True if the integer x is a k-th power of an integer (negative x allowed for odd k)."""
+    if x < 0:
+        return k % 2 == 1 and _is_kth_power(-x, k)
+    lo, hi = 0, 1 << (x.bit_length() // k + 1)          # binary search for the integer k-th root
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if mid**k <= x: lo = mid
+        else: hi = mid - 1
+    return lo**k == x
+
+def algebraic_classes(p, q, kmax=5):
+    """Residue classes of n in which V(n) has an algebraic (difference/sum of k-th powers) factorisation.
+
+    (q - p) V(n) = c q^n - p^n with c = 2q - 2p + 1.  If p = s^k and c q^n = +-t^k, the right-hand side is
+    t^k - s^(kn) (or a sum of two k-th powers for odd k) and factors.  Returns {k: [residues of n mod k]}."""
+    c, out = 2 * q - 2 * p + 1, {}
+    for k in range(2, kmax + 1):
+        if not _is_kth_power(p, k):
+            continue
+        cls = [r for r in range(k) if _is_kth_power(c * q**(r + k), k)]
+        if cls:
+            out[k] = cls
+    return out
+
 def pi_counts(N):
     P = set(primes_upto(N)); c, out = 0, []
     for n in range(N + 1):
@@ -120,8 +145,8 @@ def cmd_strips():
     import matplotlib.pyplot as plt
     matplotlib.rcParams.update({"svg.fonttype": "path", "font.size": 9})
     P = primes_upto(130000)
-    def Vmod(n):                      # V(n) mod n for (p,q) = (2,3)
-        return (3 * pow(3, n + 0, n) * 1 - pow(2, n, n)) % n if n > 1 else 0
+    def Vmod(n):                      # V(n) mod n for (p,q) = (2,3), using V(n) = 3 * 3^n - 2^n
+        return (3 * pow(3, n, n) - pow(2, n, n)) % n if n > 1 else 0
     # sanity: closed form 3*3^n - 2^n
     assert all(Vmod(n) == V(n, 2, 3) % n for n in range(2, 300))
     # (a) Fermat-type congruence V(k*l) = V(k) mod l, l prime not dividing q-p
@@ -138,26 +163,48 @@ def cmd_strips():
     LIM = 2_000_000
     psp = [n for n in range(4, LIM + 1) if (3 * pow(3, n, n) - pow(2, n, n) - 7) % n == 0 and not is_probable_prime(n)]
     print("composite n <=", LIM, "with V(n) = 7 mod n:", len(psp), "; <= 1e6:", sum(1 for n in psp if n <= 10**6), "; first:", psp[:20])
+    # (b') comparison tests below 1e6 (a fair comparison uses the same two exponentiations, bases 2 and 3)
+    M6 = 10**6
+    isprime6 = bytearray(M6 + 1)
+    for l in primes_upto(M6): isprime6[l] = 1
+    base2 = sum(1 for n in range(3, M6, 2) if not isprime6[n] and pow(2, n - 1, n) == 1)
+    base23 = sum(1 for n in range(4, M6) if not isprime6[n] and pow(2, n, n) == 2 % n and pow(3, n, n) == 3 % n)
+    def is_carmichael(n):
+        if n % 2 == 0 or isprime6[n]: return False
+        fs, m, d = [], n, 3
+        while d * d <= m:
+            if m % d == 0:
+                m //= d
+                if m % d == 0: return False
+                fs.append(d)
+            d += 2
+        if m > 1: fs.append(m)
+        return len(fs) >= 3 and all((n - 1) % (f - 1) == 0 for f in fs)
+    carm = [n for n in range(3, M6, 2) if is_carmichael(n)]
+    psp6 = [n for n in psp if n < M6]
+    print("below 1e6: V-psp %d (%d even); odd base-2 Fermat psp %d; composite n with 2^n=2 and 3^n=3 mod n: %d"
+          % (len(psp6), sum(1 for n in psp6 if n % 2 == 0), base2, base23))
+    print("Carmichael numbers below 1e6: %d, all V-psp: %s; below 2e5: %d" % (len(carm), set(carm) <= set(psp), sum(1 for n in carm if n < 2 * 10**5)))
     # (c) strips: counts of n <= 1e5 with V(n) mod n = V(k), versus n = k*l
     Nmax = 100000
-    from collections import Counter
-    cnt = Counter()
-    for n in range(2, Nmax + 1): cnt[(3 * pow(3, n, n) - pow(2, n, n)) % n] += 1
     rows = []
     for k in range(1, 10):
         vk = V(k, 2, 3)
         explained = [l for l in P if k * l <= Nmax and k * l > vk and l > 3 and (V(k * l, 2, 3) - vk) % (k * l) == 0 and k % l != 0]
-        rows.append((k, vk, cnt.get(vk % 1, 0), len(explained)))
+        rows.append((k, vk, len(explained)))
     # exact counts of n with residue == V(k) (n > V(k) so that the residue is V(k) itself)
-    obs = {k: sum(1 for n in range(max(2, V(k, 2, 3) + 1), Nmax + 1) if (3 * pow(3, n, n) - pow(2, n, n)) % n == V(k, 2, 3)) for k in range(1, 10)}
+    obs = {k: sum(1 for n in range(max(2, V(k, 2, 3) + 1), Nmax + 1) if Vmod(n) == V(k, 2, 3)) for k in range(1, 10)}
     print("k, V(k), observed n<=1e5 on the line y=V(k) (n>V(k)), n=k*l explained")
-    for k, vk, _, ex in rows: print(k, vk, obs[k], ex)
+    for k, vk, ex in rows: print(k, vk, obs[k], ex)
     # (d) V(n) mod p_n: uniformity
     N = 10000
     rs = sorted((3 * pow(3, n, P[n - 1]) - pow(2, n, P[n - 1])) % P[n - 1] / P[n - 1] for n in range(1, N + 1))
     ks = max(max((i + 1) / N - r, r - i / N) for i, r in enumerate(rs))
     print("V(n) mod p_n / p_n: mean %.4f, KS %.4f (5%% level %.4f)" % (sum(rs) / N, ks, 1.36 / math.sqrt(N)))
-    json.dump(dict(psp=psp, lines={k: dict(Vk=vk, observed=obs[k], explained=ex) for k, vk, _, ex in rows}, ks=ks), open("strips.json", "w"))
+    json.dump(dict(psp=psp, lines={k: dict(Vk=vk, observed=obs[k], explained=ex) for k, vk, ex in rows}, ks=ks,
+                   compare_below_1e6=dict(V_psp=len(psp6), V_psp_even=sum(1 for n in psp6 if n % 2 == 0),
+                                          base2_odd=base2, bases_2_and_3=base23, carmichael=len(carm))),
+              open("strips.json", "w"))
     # figure: n <= 1000
     M = 1000
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(6.6, 3.0))
@@ -172,15 +219,24 @@ def cmd_strips():
     fig.tight_layout(); fig.savefig("figs/fig_strips.png", dpi=220); plt.close(fig)
 
 def cmd_covers():
-    import subprocess, sys
-    print("see cover.py logic below (inlined)")
+    """Greedy search for finite covering sets among low-yield pairs of the survey; writes covers.json.
+
+    A cover found on 2 <= n < LIM is then proved for all n >= 2: V(n) mod l is eventually periodic, so it suffices
+    to check one full common period (the lcm of the periods) beyond the longest pre-period."""
     PR = primes_upto(400)
     def res_mod(p, q, l, L):
         out, pw = [2 % l], 1
         for n in range(1, L + 1):
             out.append((q * out[-1] + pw) % l); pw = (pw * p) % l
         return out
+    def period(p, q, l):                       # (pre-period, period) of V(n) mod l, via the pair (V(n), p^n) mod l
+        seen, i, v, pw = {}, 0, 2 % l, 1
+        while (v, pw) not in seen:
+            seen[(v, pw)] = i
+            v, pw, i = (q * v + pw) % l, (pw * p) % l, i + 1
+        return seen[(v, pw)], i - seen[(v, pw)]
     db = json.load(open("survey1000.json")) if __import__("os").path.exists("survey1000.json") else {}
+    out = {}
     for key, r in db.items():
         if r["obs"] > 6: continue
         p, q = r["p"], r["q"]; LIM = 1500
@@ -191,7 +247,16 @@ def cmd_covers():
             gain = {n for n in unc if res[best][n] == 0}
             if not gain: break
             chosen.append(best); unc -= gain
-        if not unc: print((p, q), "covered by", chosen)
+        if unc: continue
+        chosen = sorted(chosen)
+        pp = [period(p, q, l) for l in chosen]
+        pre, lcm = max(a for a, _ in pp), math.lcm(*(b for _, b in pp))
+        top = max(2, pre) + lcm
+        vals = {l: res_mod(p, q, l, top) for l in chosen}
+        proof_ok = all(any(vals[l][n] == 0 for l in chosen) for n in range(max(2, pre), top))
+        print((p, q), "covered by", chosen, "periods", [b for _, b in pp], "proof", proof_ok)
+        out[key] = dict(primes=chosen, periods=[b for _, b in pp], pre=pre, lcm=lcm, proof_ok=proof_ok)
+    json.dump(out, open("covers.json", "w"))
 
 def _mat(fs):
     m = len(fs); D = math.prod(fs)
@@ -257,6 +322,7 @@ def cmd_mplace():
             obs = sum(1 for n in range(1, 301) if vals[n] > 1 and is_probable_prime(vals[n]))
             pred = sum(C / math.log(vals[n]) for n in range(1, 301) if vals[n] > 1)
             print("  m=%d" % m, fs, x0, "C=%.2f base=%d observed %d predicted %.1f" % (C, b, obs, pred))
+    json.dump({str(m): [[k, C, b, list(fs), list(x0)] for k, C, b, fs, x0 in res[m]] for m in res}, open("mstudy2.json", "w"))
 
 def cmd_figures(N):
     import matplotlib; matplotlib.use("Agg")
@@ -278,6 +344,12 @@ def cmd_figures(N):
     ns23 = prime_ns_cached(2, 3, N)
     oeis_n = [k - 1 for k in A095906]
     assert ns23 == [n for n in oeis_n if n <= N], "search disagrees with OEIS A095906"
+    # second, independent test for n <= 350: sympy's BPSW test against GMP's Miller-Rabin
+    try:
+        from sympy import isprime as bpsw
+        assert ns23[:19] == [n for n in range(351) if bpsw(V(n, 2, 3))], "BPSW and Miller-Rabin disagree"
+    except ImportError:
+        print("sympy not available: second primality test skipped")
     ns_full = oeis_n                                   # complete for n <= 199999 (OEIS)
     C23 = local_factor(2, 3)
     ks = (100, 350, 1000, 3000, 10000, 100000, 199999)
@@ -351,56 +423,71 @@ def cmd_survey(N, mx):
     zs = [r["z"] for r in un]
     print("pairs", len(rows), "; excluding the 5 covered pairs:", len(un))
     print("sum expected %.1f, sum observed %d, z mean %.2f, z sd %.2f" % (sum(r["exp"] for r in un), sum(r["obs"] for r in un), st.mean(zs), st.pstdev(zs)))
+    alg = {(r["p"], r["q"]): algebraic_classes(r["p"], r["q"]) for r in un}
+    alg = {k: v for k, v in alg.items() if v}
+    print("pairs with algebraic factorisations in some class of n:", alg)
+    un2 = [r for r in un if (r["p"], r["q"]) not in alg]; zs2 = [r["z"] for r in un2]
+    print("excluding these too: %d pairs, sum expected %.1f, sum observed %d, z mean %.2f, z sd %.2f, corr %.2f"
+          % (len(un2), sum(r["exp"] for r in un2), sum(r["obs"] for r in un2), st.mean(zs2), st.pstdev(zs2),
+             st.correlation([r["exp"] for r in un2], [r["obs"] for r in un2])))
+    print("all 94: corr %.2f" % st.correlation([r["exp"] for r in un], [r["obs"] for r in un]))
     print("pair, observed, heuristic, z, C")
     for r in sorted(rows, key=lambda r: -r["obs"])[:8]: print((r["p"], r["q"]), r["obs"], round(r["exp"], 1), round(r["z"], 1), round(r["C"], 2))
     r23 = db["2,3"]; print("(2,3): z = %.2f, rank from below: %d of %d" % (r23["z"], sorted(zs).index(r23["z"]) + 1, len(zs)))
     print("largest C/ln max(p,q):", sorted(((r["C"] / math.log(max(r["p"], r["q"])), r["p"], r["q"]) for r in rows), reverse=True)[:2])
 
-def cmd_remainders():
-    import matplotlib; matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    matplotlib.rcParams.update({"svg.fonttype": "path", "font.size": 9})
-    P = primes_upto(8000)[:1000]
-    r = [P[n - 1] % n for n in range(1, 1001)]
-    first = {}
-    for n in range(1, 1001): first.setdefault(P[n - 1] // n, n)
-    print("p_1000 mod 1000 =", r[-1], "; first n with floor(p_n/n)=k:", dict(sorted(first.items())))
-    fig, ax = plt.subplots(figsize=(6.2, 2.9))
-    ax.plot(range(1, 1001), r, ".", ms=2.5, color="C2")
-    ax.set_xlabel(r"$n$"); ax.set_ylabel(r"$p_n$ mod $n$"); ax.grid(alpha=.3)
-    fig.tight_layout(); fig.savefig("figs/fig_pn_mod_n.svg"); plt.close(fig)
+def joint_sieve(a, b, N, L):
+    """For W(n) = a 3^n - b 2^n (n = 1..N), compare the product constant prod_l (1-delta_l)/(1-1/l) with the
+    joint constant  (share of n <= N with no prime factor l <= L) * prod_l (1-1/l)^(-1),  and the expected
+    numbers of primes in n0 < n <= N1 under both.  Uses only n with W(n) > L^2, so that a prime value is
+    never removed by the sieve and the conditional probability is below 1."""
+    ps = primes_upto(L); mert = 1.0; Cp = 1.0
+    alive = bytearray([1]) * (N + 1); alive[0] = 0
+    for l in ps:
+        mert /= 1 - 1 / l
+        x, y, hit = a % l, b % l, bytearray(N + 1)
+        for n in range(1, N + 1):
+            x, y = x * 3 % l, y * 2 % l
+            if x == y: hit[n] = 1; alive[n] = 0
+        per = l * (l - 1)                      # a multiple of the period of (3^n, 2^n) mod l
+        start = 2 * per                        # well beyond any pre-period
+        x, y, cnt = a * pow(3, start, l) % l, b * pow(2, start, l) % l, 0
+        for _ in range(per):
+            x, y = x * 3 % l, y * 2 % l; cnt += x == y
+        Cp *= (1 - cnt / per) / (1 - 1 / l)
+    n_min = next(n for n in range(1, N + 1) if a * 3**n - b * 2**n > L * L)
+    lnW = lambda n: math.log(a) + n * math.log(3) + math.log1p(-(b / a) * (2 / 3)**n)
+    Cj = sum(alive[n_min:]) / (N + 1 - n_min) * mert
+    def expected(n0, n1):
+        return (sum(Cp / lnW(n) for n in range(n0 + 1, n1 + 1)),
+                sum(mert * alive[n] / lnW(n) for n in range(n0 + 1, n1 + 1)))
+    return Cp, Cj, n_min, expected
 
-    # r(n) = (smallest multiple of p_{n-1} exceeding p_n) mod p_n, 2 <= n <= 10000
-    P10 = primes_upto(120000)[:10000]
-    xs, ys = [], []
-    for n in range(2, 10001):
-        M, X = P10[n - 2], P10[n - 1]
-        f = M * (X // M + 1)
-        r = f % X
-        assert f == 2 * M and r == X - 2 * (X - M)     # Bertrand: p_{n-1} < p_n < 2 p_{n-1}
-        xs.append(n); ys.append(r)
-    gmax = max(P10[n - 1] - P10[n - 2] for n in range(2, 10001))
-    print("max prime gap for n <= 10000:", gmax)
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(6.6, 3.0))
-    ax.scatter(xs, ys, s=1.0, alpha=0.6, color="C0", linewidths=0)
-    ax.set_xlabel(r"$n$"); ax.set_ylabel(r"$r(n)$"); ax.grid(alpha=.3)
-    ax.set_xlim(0, 10200); ax.set_ylim(bottom=0)
-    gaps2 = [P10[n - 1] - r for n, r in zip(xs, ys)]            # p_n - r(n) = 2 g_n
-    ax2.scatter(xs, gaps2, s=1.0, alpha=0.6, color="C3", linewidths=0)
-    ax2.set_xlabel(r"$n$"); ax2.set_ylabel(r"$p_n - r(n) = 2g_n$"); ax2.grid(alpha=.3)
-    ax2.set_xlim(0, 10200); ax2.set_ylim(bottom=0)
-    fig.tight_layout(); fig.savefig("figs/fig_prev_multiple.png", dpi=220); plt.close(fig)
+def cmd_heuristic():
+    """Section 3.3: independence of the local factors, and algebraic factorisations in the survey."""
+    L, N = 300, 199999
+    Cp, Cj, n_min, E = joint_sieve(3, 1, N, L)            # (2,3): V(n) = 3^(n+1) - 2^n
+    obs = [k - 1 for k in A095906]
+    print("(2,3), primes l <= %d, n <= %d: product constant %.3f, joint constant %.3f (n >= %d)" % (L, N, Cp, Cj, n_min))
+    for n0, n1 in [(350, 1000), (1000, 10000), (10000, N), (350, N)]:
+        ep, ej = E(n0, n1)
+        print("  primes in %d < n <= %d: product %.1f, joint %.1f, observed %d" % (n0, n1, ep, ej, sum(1 for n in obs if n0 < n <= n1)))
+    Cp2, Cj2, _, _ = joint_sieve(5, 2, 100000, L)           # f = (3,2), x(0) = (2,3): W(n) = 5*3^n - 2^(n+1)
+    print("start (2,3): W(n) = 5*3^n - 2^(n+1): product %.3f, joint %.3f" % (Cp2, Cj2))
+    alg = {(p, q): algebraic_classes(p, q) for p in range(2, 17) for q in range(2, 17)
+           if p != q and math.gcd(p, q) == 1 and math.gcd(p, 2 * q + 1) == 1}
+    print("algebraic factorisations, 2 <= p, q <= 16:", {k: v for k, v in alg.items() if v})
 
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["figures", "survey", "remainders", "strips", "covers", "mplace"])
+    ap.add_argument("cmd", choices=["figures", "survey", "strips", "covers", "heuristic", "mplace"])
     ap.add_argument("--N", type=int, default=None)
     ap.add_argument("--max", type=int, default=16)
     a = ap.parse_args()
     if a.cmd == "figures": cmd_figures(a.N or 3000)
     elif a.cmd == "survey": cmd_survey(a.N or 1000, a.max)
-    elif a.cmd == "remainders": cmd_remainders()
+    elif a.cmd == "heuristic": cmd_heuristic()
     elif a.cmd == "strips": cmd_strips()
     elif a.cmd == "covers": cmd_covers()
     else: cmd_mplace()
