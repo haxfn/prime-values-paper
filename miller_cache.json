@@ -1,0 +1,156 @@
+{
+ "1": {
+  "bits": 3,
+  "bound": 6,
+  "checked_to": 5,
+  "witnesses": [],
+  "done": true
+ },
+ "2": {
+  "bits": 5,
+  "bound": 19,
+  "checked_to": 19,
+  "witnesses": [],
+  "done": true
+ },
+ "3": {
+  "bits": 7,
+  "bound": 36,
+  "checked_to": 31,
+  "witnesses": [],
+  "done": true
+ },
+ "4": {
+  "bits": 8,
+  "bound": 58,
+  "checked_to": 53,
+  "witnesses": [],
+  "done": true
+ },
+ "8": {
+  "bits": 15,
+  "bound": 195,
+  "checked_to": 193,
+  "witnesses": [],
+  "done": true
+ },
+ "9": {
+  "bits": 16,
+  "bound": 241,
+  "checked_to": 241,
+  "witnesses": [],
+  "done": true
+ },
+ "10": {
+  "bits": 18,
+  "bound": 291,
+  "checked_to": 283,
+  "witnesses": [],
+  "done": true
+ },
+ "11": {
+  "bits": 20,
+  "bound": 347,
+  "checked_to": 347,
+  "witnesses": [],
+  "done": true
+ },
+ "15": {
+  "bits": 26,
+  "bound": 617,
+  "checked_to": 617,
+  "witnesses": [],
+  "done": true
+ },
+ "28": {
+  "bits": 46,
+  "bound": 2030,
+  "checked_to": 2029,
+  "witnesses": [],
+  "done": true
+ },
+ "33": {
+  "bits": 54,
+  "bound": 2790,
+  "checked_to": 2789,
+  "witnesses": [],
+  "done": true
+ },
+ "40": {
+  "bits": 65,
+  "bound": 4057,
+  "checked_to": 4057,
+  "witnesses": [],
+  "done": true
+ },
+ "60": {
+  "bits": 97,
+  "bound": 8982,
+  "checked_to": 8971,
+  "witnesses": [],
+  "done": true
+ },
+ "72": {
+  "bits": 116,
+  "bound": 12863,
+  "checked_to": 12853,
+  "witnesses": [],
+  "done": true
+ },
+ "185": {
+  "bits": 295,
+  "bound": 83511,
+  "checked_to": 83497,
+  "witnesses": [],
+  "done": true
+ },
+ "190": {
+  "bits": 303,
+  "bound": 88061,
+  "checked_to": 88037,
+  "witnesses": [],
+  "done": true
+ },
+ "240": {
+  "bits": 382,
+  "bound": 140201,
+  "checked_to": 140197,
+  "witnesses": [],
+  "done": true
+ },
+ "281": {
+  "bits": 447,
+  "bound": 191962,
+  "checked_to": 191953,
+  "witnesses": [],
+  "done": true
+ },
+ "1074": {
+  "bits": 1704,
+  "bound": 2789560,
+  "checked_to": 2789551,
+  "witnesses": [],
+  "done": true
+ },
+ "1403": {
+  "bits": 2226,
+  "bound": 4758314,
+  "checked_to": 4758301,
+  "witnesses": [],
+  "done": true
+ },
+ "1990": {
+  "bits": 3156,
+  "bound": 9568886,
+  "checked_to": 9568877,
+  "witnesses": [],
+  "done": true
+ },
+ "2115": {
+  "bits": 3354,
+  "bound": 10808121,
+  "checked_to": 10808101,
+  "witnesses": [],
+  "done": true
+ }
+}

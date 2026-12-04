@@ -324,6 +324,55 @@ def cmd_mplace():
             print("  m=%d" % m, fs, x0, "C=%.2f base=%d observed %d predicted %.1f" % (C, b, obs, pred))
     json.dump({str(m): [[k, C, b, list(fs), list(x0)] for k, C, b, fs, x0 in res[m]] for m in res}, open("mstudy2.json", "w"))
 
+# ------------------------------------------------------------- Miller's test (conditional on GRH)
+def _strong_witness(N, a):
+    """True if a is a Miller (strong) witness for the compositeness of the odd number N."""
+    from gmpy2 import mpz, powmod
+    N = mpz(N); d, s = N - 1, 0
+    while d % 2 == 0: d //= 2; s += 1
+    x = powmod(a, d, N)
+    if x == 1 or x == N - 1: return False
+    for _ in range(s - 1):
+        x = x * x % N
+        if x == N - 1: return False
+    return True
+
+def _miller_chunk(args):
+    N, bases = args
+    return [a for a in bases if math.gcd(a, N) > 1 or _strong_witness(N, a)]
+
+def cmd_miller(max_n, workers, path="miller_cache.json"):
+    """Miller's deterministic test for the prime values V(n), (p,q) = (2,3), n <= max_n.
+
+    Bach (1990): under GRH for Dirichlet L-functions, for odd composite N every proper subgroup of (Z/N)^*
+    omits some a < 2 (ln N)^2.  The strong liars of a composite N lie in a proper subgroup, and the least
+    integer outside a subgroup is prime (or shares a factor with N), so it suffices to test the PRIME bases
+    a <= min(2 (ln N)^2, N - 1).  If none is a witness, N is prime (assuming GRH).  Resumable."""
+    import os
+    from multiprocessing import Pool
+    cache = json.load(open(path)) if os.path.exists(path) else {}
+    ns = [k - 1 for k in A095906 if 1 <= k - 1 <= max_n]          # n = 0 gives V(0) = 2
+    for n in ns:
+        N = V(n, 2, 3); key = str(n)
+        B = min(N - 1, int(2 * math.log(N) ** 2))
+        ent = cache.get(key, dict(bits=N.bit_length(), bound=B, checked_to=1, witnesses=[], done=False))
+        if ent["done"]:
+            continue
+        bases = [l for l in primes_upto(B) if l > ent["checked_to"]]
+        chunk = max(1, min(2000, len(bases) // (workers * 8) or 1))
+        jobs = [(N, bases[i:i + chunk]) for i in range(0, len(bases), chunk)]
+        t0 = __import__("time").time()
+        with Pool(workers) as pool:
+            for (_, bs), wit in zip(jobs, pool.imap(_miller_chunk, jobs)):
+                ent["witnesses"] += wit; ent["checked_to"] = bs[-1]
+                if wit: break                                              # composite: stop early
+                if __import__("time").time() - t0 > 60:                   # checkpoint every minute
+                    cache[key] = ent; json.dump(cache, open(path, "w"), indent=1); t0 = __import__("time").time()
+        ent["done"] = True; cache[key] = ent
+        json.dump(cache, open(path, "w"), indent=1)
+        print("n=%d: %d bits, prime bases <= %d tested, witnesses: %s -> %s"
+              % (n, ent["bits"], B, ent["witnesses"] or "none", "COMPOSITE" if ent["witnesses"] else "prime (GRH)"), flush=True)
+
 def cmd_figures(N):
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -481,13 +530,15 @@ def cmd_heuristic():
 if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["figures", "survey", "strips", "covers", "heuristic", "mplace"])
+    ap.add_argument("cmd", choices=["figures", "survey", "strips", "covers", "heuristic", "mplace", "miller"])
+    ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--N", type=int, default=None)
     ap.add_argument("--max", type=int, default=16)
     a = ap.parse_args()
     if a.cmd == "figures": cmd_figures(a.N or 3000)
     elif a.cmd == "survey": cmd_survey(a.N or 1000, a.max)
     elif a.cmd == "heuristic": cmd_heuristic()
+    elif a.cmd == "miller": cmd_miller(a.N or 2115, a.workers)
     elif a.cmd == "strips": cmd_strips()
     elif a.cmd == "covers": cmd_covers()
     else: cmd_mplace()
