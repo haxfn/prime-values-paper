@@ -11,4 +11,4 @@ description: "Folding a strip gives the numbers 3ⁿ⁺¹ − 2ⁿ and their rel
   paper.typ; paper.pdf is the committed PDF build of the same file.
 -->
 
-{{< typst-html paper.typ pdf=paper.pdf >}}
+{{< typst-html paper.typ pdf=paper.pdf code="https://github.com/haxfn/prime-values-paper" >}}
