@@ -11,4 +11,44 @@ description: "Folding a strip gives the numbers 3ⁿ⁺¹ − 2ⁿ and their rel
   paper.typ; paper.pdf is the committed PDF build of the same file.
 -->
 
+<div class="callout callout-note callout-style-simple paper-feedback">
+<p class="paper-feedback-intro"><strong>Want the PDF or source code?</strong> Leave your name and email first — a comment is optional.</p>
+<p class="paper-feedback-thanks">Thanks — the PDF and source links are below.</p>
+<form class="paper-feedback-form" action="https://script.google.com/macros/s/AKfycbznG0wFakElwwZOGeiVnxRtV092c7NBaSjATPoHv6GXrH5igz4PUbvc5OFxoKYzyJMPcw/exec" method="POST">
+<input type="hidden" name="paper" value="Prime values of a strip-folding recursion" />
+<input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off" />
+<input type="text" name="name" placeholder="Name" required />
+<input type="email" name="email" placeholder="Email" required />
+<textarea name="message" placeholder="Comment (optional)"></textarea>
+<button type="submit">Unlock</button>
+<p class="paper-feedback-status" role="status"></p>
+</form>
+<script>
+(function () {
+  var div = document.currentScript.closest(".paper-feedback");
+  var form = div.querySelector("form");
+  var status = form.querySelector(".paper-feedback-status");
+  var key = "paper-unlocked:" + location.pathname;
+  if (localStorage.getItem(key)) {
+    div.classList.add("unlocked");
+  }
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (form.elements["_gotcha"].value) return;
+    status.textContent = "Sending…";
+    fetch(form.action, {
+      method: "POST",
+      mode: "no-cors",
+      body: new FormData(form),
+    }).then(function () {
+      localStorage.setItem(key, "1");
+      div.classList.add("unlocked");
+    }).catch(function () {
+      status.textContent = "Something went wrong — please try again.";
+    });
+  });
+})();
+</script>
+</div>
+
 {{< typst-html paper.typ pdf=paper.pdf code="https://github.com/haxfn/prime-values-paper" >}}
