@@ -12,7 +12,7 @@ description: "Folding a strip gives the numbers 3ⁿ⁺¹ − 2ⁿ and their rel
 -->
 
 <div class="callout callout-note callout-style-simple paper-feedback">
-<p class="paper-feedback-intro"><strong>Want the PDF or source code?</strong> Leave your name and email first — a comment is optional.</p>
+<p class="paper-feedback-intro"><strong>Get access to the PDF or source code</strong>, or leave a comment or feedback. Name and email first — the comment is optional.</p>
 <p class="paper-feedback-thanks">Thanks — the PDF and source links are below.</p>
 <form class="paper-feedback-form" action="https://script.google.com/macros/s/AKfycbznG0wFakElwwZOGeiVnxRtV092c7NBaSjATPoHv6GXrH5igz4PUbvc5OFxoKYzyJMPcw/exec" method="POST">
 <input type="hidden" name="paper" value="Prime values of a strip-folding recursion" />
