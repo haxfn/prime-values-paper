@@ -100,9 +100,7 @@
     #text(size: 17pt, weight: "bold")[Prime values of a strip-folding recursion]
     #v(0.5em)
     #v(1.1em)
-    #text(size: 12pt)[Vishal P] \
-    #v(0.2em)
-    #text(size: 10pt)[#link("mailto:313vishalp@gmail.com")[`313vishalp@gmail.com`]]
+    #text(size: 12pt)[Vishal P]
   ]
 
   #v(0.8em)
